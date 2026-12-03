@@ -167,6 +167,23 @@
     }
 
     // --- Lobby: floor, ready pad, practice pad, control panel ---
+    // FireRat's shared (i) info button (credits, setup guide, donate) in a panel's top right corner.
+    // Optional: if game-info.js doesn't load within a few seconds, there's no button.
+    async function addInfoButton(opts) {
+        const gameInfo = window.FireGameInfo || await new Promise((resolve) => {
+            const s = document.createElement('script');
+            s.src = 'https://donate.firer.at/game-info.js';
+            s.onload = () => resolve(window.FireGameInfo || null);
+            s.onerror = () => { console.log('No info button: game-info.js did not load'); resolve(null); };
+            setTimeout(() => resolve(window.FireGameInfo || null), 5000);
+            document.head.appendChild(s);
+        });
+        if (!gameInfo) return;
+        try {
+            await gameInfo.attach({ anchorScale: 1, game: 'Sumo Rings', guideUrl: 'https://sumo.firer.at/', ...opts });
+        } catch (e) { console.log('Sumo Rings' + ': could not add the info button: ' + (e && e.message || e)); }
+    }
+
     async function buildLobby() {
         const floor = await new BS.GameObject({ name: "SumoLobby", localPosition: v3(LOBBY.x, LOBBY.y - 0.5, LOBBY.z) }).Async();
         await floor.AddComponent(new BS.BanterBox({ width: 24, height: 0.5, depth: 24 }));
@@ -226,6 +243,7 @@
             const me = scene.localUser;
             if (isHost() || (me && me.isSpaceAdmin)) setState({ status: "LOBBY", players: [], practice: false, botOwner: null, winner: null });
         });
+        addInfoButton({ panel, root, anchor: panelObj, panelPixels: [700, 420], mount: { position: [LOBBY.x, LOBBY.y + 2.6, LOBBY.z + 9], parentScale: 1 } });
     }
 
     async function buildPad(name, pos, radius, color, label, prefix) {
